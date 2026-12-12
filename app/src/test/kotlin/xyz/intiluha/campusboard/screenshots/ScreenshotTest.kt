@@ -55,7 +55,8 @@ class ScreenshotTest {
         )
     }
 
-    private fun board(code: String, rest: String) = show { BoardScreen(TextFieldValue(code), {}, {}, {}, {}, rest, {}) }
+    private fun board(code: String, rest: String, justLogged: Boolean = false) =
+        show { BoardScreen(TextFieldValue(code), {}, {}, {}, {}, justLogged, rest, {}) }
 
     /** 1-3-5 on slopers, right hand first. */
     @Test
@@ -69,6 +70,13 @@ class ScreenshotTest {
     fun repeats() {
         board("BL23432", "0:07")
         save("repeats")
+    }
+
+    /** The second after Log: the button is a tick and the rest timer has restarted. Not in the README. */
+    @Test
+    fun logged() {
+        board("SR35", "0:00", justLogged = true)
+        save("logged")
     }
 
     @Test

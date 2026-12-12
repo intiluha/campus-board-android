@@ -1,7 +1,9 @@
 package xyz.intiluha.campusboard
 
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import android.widget.Toast
@@ -11,13 +13,17 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import kotlinx.coroutines.delay
@@ -60,6 +66,20 @@ private fun App(history: HistoryStore) {
         return
     }
 
+    // Counts the logs made while this screen is up; each one shows the tick on the Log button for a second.
+    var logs by remember { mutableIntStateOf(0) }
+    var justLogged by remember { mutableStateOf(false) }
+    LaunchedEffect(logs) {
+        if (logs == 0) return@LaunchedEffect
+        justLogged = true
+        try {
+            delay(1000)
+        } finally {
+            justLogged = false
+        }
+    }
+    val view = LocalView.current
+
     val now by produceState(System.currentTimeMillis()) {
         while (true) {
             value = System.currentTimeMillis()
@@ -81,12 +101,19 @@ private fun App(history: HistoryStore) {
         onClear = { setCode("") },
         onLog = {
             val attempt = Attempt.parse(text.text)
-            if (attempt.complete) {
+            // Not while the tick is up: the keyboard's Done key gets here too.
+            if (attempt.complete && !justLogged) {
                 history.log(attempt)
                 lastLog = System.currentTimeMillis()
                 logged = true
+                logs++
+                // A tick to feel, for when the eyes are elsewhere. Needs no permission.
+                view.performHapticFeedback(
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.LONG_PRESS,
+                )
             }
         },
+        justLogged = justLogged,
         rest = restText(if (lastLog == 0L) null else now - lastLog),
         onHistory = { showHistory = true },
     )
