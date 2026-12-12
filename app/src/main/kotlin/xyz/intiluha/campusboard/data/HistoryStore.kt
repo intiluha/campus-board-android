@@ -9,14 +9,21 @@ import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 
-/** A logged attempt. In the file it is one line: an RFC 3339 timestamp, a space, the attempt's code. */
+/**
+ * A logged attempt. In the history file it is one line: an RFC 3339 timestamp, a space, the
+ * attempt's code. In an exported CSV the two are separated by a comma instead.
+ */
 data class Entry(val time: OffsetDateTime, val attempt: Attempt) {
-    val line: String get() = "${time.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)} ${attempt.code}"
+    private val stamp: String get() = time.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+    val line: String get() = "$stamp ${attempt.code}"
+    val csv: String get() = "$stamp,${attempt.code}"
 
     companion object {
-        /** Null for a line that is not an entry. */
+        const val CSV_HEADER = "time,attempt"
+
+        /** Reads a line of the history file or of a CSV. Null for a line that is not an entry, the CSV header included. */
         fun parse(line: String): Entry? {
-            val (stamp, code) = line.trim().split(' ', limit = 2).takeIf { it.size == 2 } ?: return null
+            val (stamp, code) = line.trim().split(' ', ',', limit = 2).takeIf { it.size == 2 } ?: return null
             val time = runCatching { OffsetDateTime.parse(stamp) }.getOrNull() ?: return null
             val attempt = Attempt.parse(code).takeIf { it.complete && it.code == code } ?: return null
             return Entry(time, attempt)
@@ -37,6 +44,32 @@ class HistoryStore(private val file: File) {
         file.appendText(entry.line + "\n")
         _entries.value += entry
         return entry
+    }
+
+    /** The whole history as CSV: a header, then a `time,attempt` line per entry, oldest first. */
+    fun exportCsv(): String =
+        (listOf(Entry.CSV_HEADER) + _entries.value.sortedBy { it.time.toInstant() }.map { it.csv }).joinToString("\n", postfix = "\n")
+
+    /**
+     * Adds the entries of a CSV (or of a copy of the history file) to the history. Entries already
+     * there, same time and same attempt, are not added twice, so importing a file again changes
+     * nothing. Lines that are not entries are skipped. Returns how many entries were added.
+     */
+    fun importCsv(text: String): Int {
+        val known = _entries.value.toSet()
+        val added = text.lineSequence().mapNotNull(Entry::parse).distinct().filter { it !in known }.toList()
+        if (added.isNotEmpty()) replace((_entries.value + added).sortedBy { it.time.toInstant() })
+        return added.size
+    }
+
+    fun erase() = replace(emptyList())
+
+    /** Rewrites the file through a temporary one, so a crash midway leaves the old history. */
+    private fun replace(entries: List<Entry>) {
+        val tmp = File(file.path + ".tmp")
+        tmp.writeText(entries.joinToString("") { it.line + "\n" })
+        if (!tmp.renameTo(file)) error("Could not replace ${file.name}")
+        _entries.value = entries
     }
 }
 

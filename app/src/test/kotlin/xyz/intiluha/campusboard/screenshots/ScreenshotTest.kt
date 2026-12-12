@@ -89,7 +89,7 @@ class ScreenshotTest {
             2026-12-12T17:27:33+01:00 BL23432
             2026-12-12T17:31:09+01:00 BR46
         """.trimIndent().lines().mapNotNull(Entry::parse)
-        show { HistoryScreen(entries) {} }
+        show { HistoryScreen(entries, {}, {}, {}, {}) }
         save("history")
     }
 }

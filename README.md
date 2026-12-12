@@ -39,7 +39,9 @@ rungs 10, 11 and 12 are `A`, `B` and `C`.
 - **Log** saves the attempt with the current time and restarts the rest timer in the corner
   (which does not run before the first log). The text stays, so that repeating the attempt is one
   more press; the next tap on a hold starts a new one.
-- **History** lists everything logged, by day.
+- **History** lists everything logged, by day. **Export** saves it as a CSV file wherever you
+  choose, **Import** adds the attempts of such a file to the history (those already there are
+  not added twice), **Erase** deletes the history after asking.
 
 The history is a text file in the app's private storage, a line per attempt, an
 [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) timestamp and the code:
@@ -47,6 +49,14 @@ The history is a text file in the app's private storage, a line per attempt, an
 ```
 2026-12-12T17:09:47+01:00 SR35
 2026-12-12T17:27:33+01:00 BL23432
+```
+
+The exported CSV is the same with a header and a comma:
+
+```
+time,attempt
+2026-12-12T17:09:47+01:00,SR35
+2026-12-12T17:27:33+01:00,BL23432
 ```
 
 ## Install

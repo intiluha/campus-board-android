@@ -48,4 +48,37 @@ class HistoryStoreTest {
         assertEquals(listOf(LocalDate.of(2026, 12, 12), LocalDate.of(2026, 12, 11)), days.map { it.first })
         assertEquals(listOf("18:03", "18:00"), days[0].second.map { it.time.toLocalTime().toString() })
     }
+
+    @Test
+    fun csvRoundTrip() {
+        val a = HistoryStore(File(tmp.root, "a.txt"))
+        a.log(Attempt.parse("SR35"), OffsetDateTime.parse("2026-12-12T18:00:00+01:00"))
+        a.log(Attempt.parse("JL4"), OffsetDateTime.parse("2026-12-11T19:30:00+01:00"))
+        val csv = a.exportCsv()
+        assertEquals("time,attempt\n2026-12-11T19:30:00+01:00,JL4\n2026-12-12T18:00:00+01:00,SR35\n", csv)
+
+        val file = File(tmp.root, "b.txt")
+        val b = HistoryStore(file)
+        b.log(Attempt.parse("SR35"), OffsetDateTime.parse("2026-12-12T18:00:00+01:00"))
+        b.log(Attempt.parse("BL2"), OffsetDateTime.parse("2026-12-12T18:05:00+01:00"))
+        // One entry is new; the other is there already, and the header and junk are skipped.
+        assertEquals(1, b.importCsv(csv + "junk\r\n"))
+        assertEquals(0, b.importCsv(csv))
+        assertEquals(listOf("JL4", "SR35", "BL2"), b.entries.value.map { it.attempt.code })
+        assertEquals(b.entries.value, HistoryStore(file).entries.value)
+        // A copy of the history file itself imports too, also with Windows line ends.
+        assertEquals(1, b.importCsv("2026-12-13T10:00:00+01:00 CR3\r\n"))
+    }
+
+    @Test
+    fun erase() {
+        val file = File(tmp.root, "history.txt")
+        val store = HistoryStore(file)
+        store.log(Attempt.parse("JL4"))
+        store.erase()
+        assertEquals(emptyList<Entry>(), store.entries.value)
+        assertEquals(emptyList<Entry>(), HistoryStore(file).entries.value)
+        store.log(Attempt.parse("JL4"))
+        assertEquals(1, HistoryStore(file).entries.value.size)
+    }
 }

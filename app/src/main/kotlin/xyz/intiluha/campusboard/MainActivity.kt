@@ -4,7 +4,10 @@ import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
@@ -14,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import kotlinx.coroutines.delay
@@ -24,6 +28,7 @@ import xyz.intiluha.campusboard.ui.CampusBoardTheme
 import xyz.intiluha.campusboard.ui.HistoryScreen
 import xyz.intiluha.campusboard.ui.restText
 import java.io.File
+import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,8 +56,7 @@ private fun App(history: HistoryStore) {
 
     if (showHistory) {
         BackHandler { showHistory = false }
-        val entries by history.entries.collectAsState()
-        HistoryScreen(entries, onBack = { showHistory = false })
+        HistoryPage(history, onBack = { showHistory = false })
         return
     }
 
@@ -87,3 +91,38 @@ private fun App(history: HistoryStore) {
         onHistory = { showHistory = true },
     )
 }
+
+/**
+ * The history screen with its file actions. Export and import go through the system's file
+ * picker, which hands the app the one file the user chose: no storage permission is involved.
+ */
+@Composable
+private fun HistoryPage(history: HistoryStore, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val entries by history.entries.collectAsState()
+    fun toast(message: String) = Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            // "wt": truncate, in case the picker was pointed at an existing, longer file.
+            context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(history.exportCsv().toByteArray()) }
+        }.fold({ toast("Exported ${attempts(entries.size)}") }, { toast("Export failed: ${it.message}") })
+    }
+    val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            history.importCsv(context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() })
+        }.fold({ toast(if (it == 0) "Nothing new in that file" else "Imported ${attempts(it)}") }, { toast("Import failed: ${it.message}") })
+    }
+    HistoryScreen(
+        entries,
+        onBack = onBack,
+        // Any type: file managers disagree on what a .csv is.
+        onImport = { import.launch(arrayOf("*/*")) },
+        onExport = { export.launch("campus-board-${LocalDate.now()}.csv") },
+        onErase = { runCatching { history.erase() }.onFailure { toast("Erase failed: ${it.message}") } },
+    )
+}
+
+private fun attempts(n: Int) = if (n == 1) "1 attempt" else "$n attempts"
