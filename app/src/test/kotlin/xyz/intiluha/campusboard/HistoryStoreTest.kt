@@ -71,6 +71,23 @@ class HistoryStoreTest {
     }
 
     @Test
+    fun delete() {
+        val file = File(tmp.root, "history.txt")
+        val store = HistoryStore(file)
+        val time = OffsetDateTime.parse("2026-12-12T18:00:00+01:00")
+        store.log(Attempt.parse("JL4"), time)
+        val twin = store.log(Attempt.parse("SR35"), time.plusMinutes(3))
+        store.log(Attempt.parse("SR35"), time.plusMinutes(3))
+        store.log(Attempt.parse("BL2"), time.plusMinutes(6))
+        store.delete(twin)
+        assertEquals(listOf("JL4", "SR35", "BL2"), store.entries.value.map { it.attempt.code })
+        assertEquals(store.entries.value, HistoryStore(file).entries.value)
+        store.delete(twin)
+        store.delete(twin)
+        assertEquals(listOf("JL4", "BL2"), HistoryStore(file).entries.value.map { it.attempt.code })
+    }
+
+    @Test
     fun erase() {
         val file = File(tmp.root, "history.txt")
         val store = HistoryStore(file)

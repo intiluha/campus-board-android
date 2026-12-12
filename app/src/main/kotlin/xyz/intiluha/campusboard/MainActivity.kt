@@ -149,6 +149,7 @@ private fun HistoryPage(history: HistoryStore, onBack: () -> Unit) {
         onImport = { import.launch(arrayOf("*/*")) },
         onExport = { export.launch("campus-board-${LocalDate.now()}.csv") },
         onErase = { runCatching { history.erase() }.onFailure { toast("Erase failed: ${it.message}") } },
+        onDelete = { entry -> runCatching { history.delete(entry) }.onFailure { toast("Delete failed: ${it.message}") } },
     )
 }
 

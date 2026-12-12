@@ -42,7 +42,8 @@ rungs 10, 11 and 12 are `A`, `B` and `C`.
   more press; the next tap on a hold starts a new one.
 - **History** lists everything logged, by day. **Export** saves it as a CSV file wherever you
   choose, **Import** adds the attempts of such a file to the history (those already there are
-  not added twice), **Erase** deletes the history after asking.
+  not added twice), **Erase** deletes the history after asking. The bin at the end of a line
+  deletes that one attempt, also after asking.
 
 The history is a text file in the app's private storage, a line per attempt, an
 [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) timestamp and the code:

@@ -64,6 +64,12 @@ class HistoryStore(private val file: File) {
 
     fun erase() = replace(emptyList())
 
+    /** Removes one entry (one only, should two be identical). */
+    fun delete(entry: Entry) {
+        val at = _entries.value.indexOf(entry)
+        if (at >= 0) replace(_entries.value.toMutableList().apply { removeAt(at) })
+    }
+
     /** Rewrites the file through a temporary one, so a crash midway leaves the old history. */
     private fun replace(entries: List<Entry>) {
         val tmp = File(file.path + ".tmp")
