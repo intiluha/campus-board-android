@@ -15,7 +15,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,6 +64,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import xyz.intiluha.campusboard.R
@@ -66,6 +74,9 @@ import xyz.intiluha.campusboard.model.Spot
 
 /** The photo is laid out as if it were always this wide, so everything on it keeps its place and proportion. */
 private const val PHOTO_WIDTH_DP = 360f
+/** Where the text line starts on the photo, and where the room it needs ends (its 48 dp buttons, and a little air). */
+private const val TEXT_LINE_TOP_DP = 458f
+private const val TEXT_LINE_BOTTOM_DP = TEXT_LINE_TOP_DP + 56f
 private val scrim = Color.Black.copy(alpha = 0.6f)
 private val loggedGreen = Color(0xFF2E7D32)
 
@@ -73,8 +84,10 @@ private val loggedGreen = Color(0xFF2E7D32)
  * The main screen: the board photo, with the attempt being entered shown twice, as the code in
  * the text field below the holds and as numbered circles on the holds. Both are views of [text].
  *
- * The photo keeps its proportions and sits at the bottom of the screen, above the keyboard when
- * that is open (it shrinks to fit, so the circles stay visible while typing).
+ * The photo keeps its proportions and sits at the top of the screen, so that what is left of the
+ * screen is below it, where the keyboard opens. It does not change size for the keyboard. Only
+ * if the keyboard would still cover the text line (a short screen, a tall keyboard) does the
+ * photo slide up, by just as much as it takes to keep the line in view.
  *
  * While [justLogged], the Log button is a white tick on green and takes no presses: the
  * confirmation that the attempt was saved, and a guard against a double tap saving it twice.
@@ -92,8 +105,19 @@ fun BoardScreen(
 ) {
     val attempt = remember(text.text) { Attempt.parse(text.text) }
     val tap by rememberUpdatedState(onTap)
-    Box(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
-        BoxWithConstraints(Modifier.aspectRatio(Board.WIDTH / Board.HEIGHT)) {
+    val density = LocalDensity.current
+    // How far the keyboard reaches above the navigation bar, which the padding below already keeps clear.
+    val keyboard = (WindowInsets.ime.getBottom(density) - WindowInsets.navigationBars.getBottom(density)).coerceAtLeast(0)
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(Color.Black).windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout)),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        val available = constraints.maxHeight
+        // The photo is as wide as the screen unless that makes it too tall.
+        val photoWidth = minOf(constraints.maxWidth.toFloat(), available * Board.WIDTH / Board.HEIGHT)
+        val lineBottom = (TEXT_LINE_BOTTOM_DP / PHOTO_WIDTH_DP * photoWidth).toInt()
+        val slide = (keyboard - (available - lineBottom)).coerceAtLeast(0)
+        BoxWithConstraints(Modifier.aspectRatio(Board.WIDTH / Board.HEIGHT).offset { IntOffset(0, -slide) }) {
             CompositionLocalProvider(LocalDensity provides Density(constraints.maxWidth / PHOTO_WIDTH_DP, 1f)) {
                 Box(
                     Modifier.fillMaxSize().testTag("board").pointerInput(Unit) {
@@ -122,7 +146,7 @@ fun BoardScreen(
                     }
                     // Below the holds: the lower third of the photo.
                     Row(
-                        Modifier.align(Alignment.TopStart).padding(top = 458.dp, start = 12.dp, end = 12.dp).fillMaxWidth(),
+                        Modifier.align(Alignment.TopStart).padding(top = TEXT_LINE_TOP_DP.dp, start = 12.dp, end = 12.dp).fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {

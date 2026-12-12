@@ -18,7 +18,8 @@ numbered circles on the holds are drawn from it (`Attempt.labels()`).
 `Board.WIDTH`/`HEIGHT`), then run `just calibrate` and look at `app/build/calibration.png`: it shows
 the tap areas and label positions over the photo. The spots on the screen where the text line and
 the timer sit (`BoardScreen.kt`) assume the same framing: holds in the upper two thirds, bare
-plywood in the upper right corner.
+plywood in the upper right corner. The photo is at the top of the screen and keeps its size when
+the keyboard opens; the keyboard takes the black space below it.
 
 # Screenshots
 
