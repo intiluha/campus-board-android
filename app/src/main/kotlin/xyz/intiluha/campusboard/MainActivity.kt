@@ -49,15 +49,11 @@ class MainActivity : ComponentActivity() {
 private fun App(history: HistoryStore) {
     var showHistory by rememberSaveable { mutableStateOf(false) }
     var text by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
-    // The text is the attempt just logged. It stays, so that a repeat is one more press of Log,
-    // but the next tap on a hold starts a new attempt instead of adding a move to it.
-    var logged by rememberSaveable { mutableStateOf(false) }
     // Wall-clock time of the last log in this session, 0 before the first: what the rest timer counts from.
     var lastLog by rememberSaveable { mutableStateOf(0L) }
 
     fun setCode(code: String) {
         text = TextFieldValue(code, TextRange(code.length))
-        logged = false
     }
 
     if (showHistory) {
@@ -91,12 +87,10 @@ private fun App(history: HistoryStore) {
         onText = { typed ->
             // Typing is cleaned up as it goes: upper case, and only what a code can hold.
             val code = Attempt.parse(typed.text).code
-            if (code != text.text) logged = false
             text = if (code == typed.text) typed else TextFieldValue(code, TextRange(code.length))
         },
         onTap = { spot ->
-            val current = if (logged) Attempt() else Attempt.parse(text.text)
-            setCode(current.tap(spot.hold, spot.side, spot.rung).code)
+            setCode(Attempt.parse(text.text).tap(spot.hold, spot.side, spot.rung).code)
         },
         onClear = { setCode("") },
         onLog = {
@@ -105,7 +99,8 @@ private fun App(history: HistoryStore) {
             if (attempt.complete && !justLogged) {
                 history.log(attempt)
                 lastLog = System.currentTimeMillis()
-                logged = true
+                // The line is cleared for the next attempt.
+                setCode("")
                 logs++
                 // A tick to feel, for when the eyes are elsewhere. Needs no permission.
                 view.performHapticFeedback(

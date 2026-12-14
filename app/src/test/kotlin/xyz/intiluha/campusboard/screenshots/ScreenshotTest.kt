@@ -72,10 +72,10 @@ class ScreenshotTest {
         save("repeats")
     }
 
-    /** The second after Log: the button is a tick and the rest timer has restarted. Not in the README. */
+    /** The second after Log: the text is cleared, the button is a tick and the rest timer has restarted. Not in the README. */
     @Test
     fun logged() {
-        board("SR35", "0:00", justLogged = true)
+        board("", "0:00", justLogged = true)
         save("logged")
     }
 

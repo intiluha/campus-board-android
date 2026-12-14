@@ -38,8 +38,7 @@ rungs 10, 11 and 12 are `A`, `B` and `C`.
   then the number of each move on the side of the hand that makes it.
 - **Log** saves the attempt with the current time and restarts the rest timer in the corner
   (which does not run before the first log). The phone ticks and the button shows a tick on green
-  for a second, during which it takes no second press. The text stays, so that repeating the attempt is one
-  more press; the next tap on a hold starts a new one.
+  for a second. The text is cleared, ready for the next attempt.
 - **History** lists everything logged, by day. **Export** saves it as a CSV file wherever you
   choose, **Import** adds the attempts of such a file to the history (those already there are
   not added twice), **Erase** deletes the history after asking. The bin at the end of a line
