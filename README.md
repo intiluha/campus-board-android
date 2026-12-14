@@ -88,17 +88,22 @@ not allow a hyphen in it.
 
 ### Another board, or a new photo
 
-The photo is `app/src/main/res/drawable-nodpi/board.jpg`, and the positions of its holds are
-written down by hand in `app/src/main/kotlin/xyz/intiluha/campusboard/model/Board.kt`, in the
-photo's pixels: for each column, the ends of the bottom rung and of the top one. After replacing
-the photo, update them and run
+The photo is `app/src/main/res/drawable-nodpi/board.jpg`. It fills the whole screen: the panel
+with the holds is always in view, as large as fits, and how much of the surroundings shows depends
+on the screen's shape. So the photo needs a generous margin around the board on every side.
+
+What the app knows about the photo is written down by hand in
+`app/src/main/kotlin/xyz/intiluha/campusboard/model/Board.kt`, in the photo's pixels: for each
+column of holds the ends of the bottom rung and of the top one, the frame that must stay on
+screen, and where the text line and the timer go. After replacing the photo, update them and run
 
 ```sh
 > just calibrate    # → app/build/calibration.png
+> just test         # among others: does the photo cover the usual screen shapes?
 ```
 
-which draws the tap areas (blue for the left hand, red for the right) and every label position
-over the photo, so a wrong number is visible at once.
+The first draws the tap areas (blue for the left hand, red for the right), every label position
+and the frames over the photo, so a wrong number is visible at once.
 
 ## Release
 

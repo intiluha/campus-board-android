@@ -23,8 +23,9 @@ import java.io.File
  * For fitting the numbers in [Board] to a new photo: `just calibrate` writes
  * `app/build/calibration.png`, the photo at its own size with what the app believes about it
  * drawn on. Every pixel a tap would resolve is tinted (left sides blue, right sides red, odd and
- * even rungs in two shades) and every label position is marked with its rung number. When the
- * tints cover the holds and the marks sit on them, the numbers are right.
+ * even rungs in two shades) and every label position is marked with its rung number. The green
+ * frame is the part kept on screen, the magenta ones the text line and the corner the timer
+ * hangs from. When the tints cover the holds and the marks sit on them, the numbers are right.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -48,14 +49,21 @@ class CalibrationTest {
         }
         val canvas = Canvas(out)
         val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-        val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; style = Paint.Style.STROKE; strokeWidth = 1.5f }
-        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; textSize = 13f; textAlign = Paint.Align.CENTER; isFakeBoldText = true }
+        val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; style = Paint.Style.STROKE; strokeWidth = 3f }
+        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; textSize = 30f; textAlign = Paint.Align.CENTER; isFakeBoldText = true }
         for (hold in HoldType.entries) for (side in Hand.entries) for (rung in 1..hold.rungs) {
             val (x, y) = Board.center(Spot(hold, side, rung))
-            canvas.drawCircle(x, y, 10f, fill)
-            canvas.drawCircle(x, y, 10f, edge)
-            canvas.drawText(rung.toString(), x, y + 4.5f, text)
+            canvas.drawCircle(x, y, 24f, fill)
+            canvas.drawCircle(x, y, 24f, edge)
+            canvas.drawText(rung.toString(), x, y + 10f, text)
         }
+        // The frame that is kept on screen, and where the text line and the timer's corner are.
+        val frame = Paint().apply { color = Color.GREEN; style = Paint.Style.STROKE; strokeWidth = 4f }
+        Board.KEEP.let { canvas.drawRect(it.left, it.top, it.right, it.bottom, frame) }
+        frame.color = Color.MAGENTA
+        Board.TEXT_LINE.let { canvas.drawRect(it.left, it.top, it.right, it.bottom, frame) }
+        canvas.drawLine(Board.CORNER_RIGHT - 220f, Board.CORNER_TOP, Board.CORNER_RIGHT, Board.CORNER_TOP, frame)
+        canvas.drawLine(Board.CORNER_RIGHT, Board.CORNER_TOP, Board.CORNER_RIGHT, Board.CORNER_TOP + 220f, frame)
         File("build/calibration.png").apply { parentFile!!.mkdirs() }.outputStream().use { out.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 

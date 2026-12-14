@@ -13,13 +13,21 @@ numbered circles on the holds are drawn from it (`Attempt.labels()`).
 
 # The photo
 
-`app/src/main/res/drawable-nodpi/board.jpg`. Where its holds are is written down by hand in
-`model/Board.kt`, in the photo's pixels. After replacing the photo, update those numbers (and
-`Board.WIDTH`/`HEIGHT`), then run `just calibrate` and look at `app/build/calibration.png`: it shows
-the tap areas and label positions over the photo. The spots on the screen where the text line and
-the timer sit (`BoardScreen.kt`) assume the same framing: holds in the upper two thirds, bare
-plywood in the upper right corner. The photo is at the top of the screen and keeps its size when
-the keyboard opens; the keyboard takes the black space below it.
+`app/src/main/res/drawable-nodpi/board.jpg`: the uncropped photo, upright, scaled to 2000 px wide
+(`magick photo.jpg -auto-orient -resize 2000x -strip -quality 85 board.jpg`). It has to show a good
+deal around the board: the screen is filled with it, whatever the screen's shape.
+
+What the app knows about the photo is written down by hand in `model/Board.kt`, in the photo's
+pixels: where the holds are, the part that must stay on screen (`KEEP`: the panel with the holds
+and the strip under it), and where the text line and the timer go (`TEXT_LINE`, `CORNER_*`).
+`Board.fit` lays the photo on a screen: `KEEP` as large as fits between the system bars, the photo
+covering everything, `KEEP` towards the top. The photo keeps its size when the keyboard opens and
+slides up only if the keyboard would cover the text line.
+
+After replacing the photo, update those numbers (and `Board.WIDTH`/`HEIGHT`), then run
+`just calibrate` and look at `app/build/calibration.png`: it shows the tap areas, the label
+positions and those frames over the photo. `BoardTest.fitsScreens` checks that the photo has enough
+margin around `KEEP` for the usual screen shapes.
 
 # Screenshots
 

@@ -38,7 +38,7 @@ import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val history = HistoryStore(File(filesDir, "history.txt"))
         setContent { CampusBoardTheme { App(history) } }
@@ -54,6 +54,13 @@ private fun App(history: HistoryStore) {
 
     fun setCode(code: String) {
         text = TextFieldValue(code, TextRange(code.length))
+    }
+
+    // The photo runs under the system bars and is light there; the history screen is dark.
+    val activity = LocalContext.current as? ComponentActivity
+    LaunchedEffect(showHistory) {
+        val bars = if (showHistory) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        activity?.enableEdgeToEdge(bars, bars)
     }
 
     if (showHistory) {
