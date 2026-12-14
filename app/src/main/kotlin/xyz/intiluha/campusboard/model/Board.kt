@@ -34,7 +34,7 @@ object Board {
 
     /** The top right corner of the bare plywood above the balls, where the timer and the History button hang from. */
     const val CORNER_RIGHT = 1522f
-    const val CORNER_TOP = 584f
+    const val CORNER_TOP = 646f
 
     /** How the photo is laid on a screen: its pixels are scaled by [scale] and its top left corner is at ([x], [y]). */
     data class Fit(val scale: Float, val x: Float, val y: Float)

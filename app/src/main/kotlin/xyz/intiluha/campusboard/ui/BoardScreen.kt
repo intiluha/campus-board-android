@@ -106,6 +106,7 @@ fun BoardScreen(
     justLogged: Boolean,
     rest: String,
     onHistory: () -> Unit,
+    onBest: () -> Unit,
 ) {
     val attempt = remember(text.text) { Attempt.parse(text.text) }
     val tap by rememberUpdatedState(onTap)
@@ -142,7 +143,7 @@ fun BoardScreen(
                 Column(
                     Modifier.offset(Board.CORNER_RIGHT.onPhoto - 76.dp, Board.CORNER_TOP.onPhoto).width(76.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     Text(
                         rest,
@@ -152,6 +153,9 @@ fun BoardScreen(
                     )
                     FilledTonalButton(onHistory, Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                         Text("History", fontSize = 13.sp)
+                    }
+                    FilledTonalButton(onBest, Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
+                        Text("Best", fontSize = 13.sp)
                     }
                 }
                 // Below the holds.

@@ -18,6 +18,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import xyz.intiluha.campusboard.data.Entry
+import xyz.intiluha.campusboard.ui.BestScreen
 import xyz.intiluha.campusboard.ui.BoardScreen
 import xyz.intiluha.campusboard.ui.CampusBoardTheme
 import xyz.intiluha.campusboard.ui.HistoryScreen
@@ -56,7 +57,7 @@ class ScreenshotTest {
     }
 
     private fun board(code: String, rest: String, justLogged: Boolean = false) =
-        show { BoardScreen(TextFieldValue(code), {}, {}, {}, {}, justLogged, rest, {}) }
+        show { BoardScreen(TextFieldValue(code), {}, {}, {}, {}, justLogged, rest, {}, {}) }
 
     /** 1-3-5 on slopers, right hand first. */
     @Test
@@ -79,25 +80,33 @@ class ScreenshotTest {
         save("logged")
     }
 
+    private val sample = """
+        2026-12-09T18:31:12+01:00 JL3579B
+        2026-12-09T18:35:40+01:00 JR3579B
+        2026-12-09T18:40:02+01:00 JL4
+        2026-12-09T18:44:26+01:00 JR4
+        2026-12-09T18:49:51+01:00 CL355311
+        2026-12-09T18:55:03+01:00 CR355311
+        2026-12-09T18:59:37+01:00 CL45
+        2026-12-12T17:02:30+01:00 SL2321
+        2026-12-12T17:05:14+01:00 SR2321
+        2026-12-12T17:09:47+01:00 SR35
+        2026-12-12T17:13:20+01:00 SR35
+        2026-12-12T17:17:05+01:00 SL35
+        2026-12-12T17:21:58+01:00 SR36
+        2026-12-12T17:27:33+01:00 BL23432
+    """.trimIndent().lines().mapNotNull(Entry::parse)
+
     @Test
     fun history() {
-        val entries = """
-            2026-12-09T18:31:12+01:00 JL3579B
-            2026-12-09T18:35:40+01:00 JR3579B
-            2026-12-09T18:40:02+01:00 JL4
-            2026-12-09T18:44:26+01:00 JR4
-            2026-12-09T18:49:51+01:00 CL355311
-            2026-12-09T18:55:03+01:00 CR355311
-            2026-12-12T17:02:30+01:00 SL2321
-            2026-12-12T17:05:14+01:00 SR2321
-            2026-12-12T17:09:47+01:00 SR35
-            2026-12-12T17:13:20+01:00 SR35
-            2026-12-12T17:17:05+01:00 SL35
-            2026-12-12T17:21:58+01:00 SR36
-            2026-12-12T17:27:33+01:00 BL23432
-            2026-12-12T17:31:09+01:00 BR46
-        """.trimIndent().lines().mapNotNull(Entry::parse)
-        show { HistoryScreen(entries, {}, {}, {}, {}, {}) }
+        show { HistoryScreen(sample, {}, {}, {}, {}, {}) }
         save("history")
+    }
+
+    /** Balls right first is empty, and crimps left first has two ways to rung 5. */
+    @Test
+    fun best() {
+        show { BestScreen(sample) {} }
+        save("best")
     }
 }

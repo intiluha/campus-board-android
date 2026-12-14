@@ -29,6 +29,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import kotlinx.coroutines.delay
 import xyz.intiluha.campusboard.data.HistoryStore
 import xyz.intiluha.campusboard.model.Attempt
+import xyz.intiluha.campusboard.ui.BestScreen
 import xyz.intiluha.campusboard.ui.BoardScreen
 import xyz.intiluha.campusboard.ui.CampusBoardTheme
 import xyz.intiluha.campusboard.ui.HistoryScreen
@@ -45,9 +46,11 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private enum class Screen { BOARD, HISTORY, BEST }
+
 @Composable
 private fun App(history: HistoryStore) {
-    var showHistory by rememberSaveable { mutableStateOf(false) }
+    var screen by rememberSaveable { mutableStateOf(Screen.BOARD) }
     var text by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
     // Wall-clock time of the last log in this session, 0 before the first: what the rest timer counts from.
     var lastLog by rememberSaveable { mutableStateOf(0L) }
@@ -56,16 +59,17 @@ private fun App(history: HistoryStore) {
         text = TextFieldValue(code, TextRange(code.length))
     }
 
-    // The photo runs under the system bars and is light there; the history screen is dark.
+    // The photo runs under the system bars and is light there; the other screens are dark.
     val activity = LocalContext.current as? ComponentActivity
-    LaunchedEffect(showHistory) {
-        val bars = if (showHistory) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+    LaunchedEffect(screen) {
+        val bars = if (screen != Screen.BOARD) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         activity?.enableEdgeToEdge(bars, bars)
     }
 
-    if (showHistory) {
-        BackHandler { showHistory = false }
-        HistoryPage(history, onBack = { showHistory = false })
+    if (screen != Screen.BOARD) {
+        val back = { screen = Screen.BOARD }
+        BackHandler(onBack = back)
+        if (screen == Screen.HISTORY) HistoryPage(history, back) else BestScreen(history.entries.collectAsState().value, back)
         return
     }
 
@@ -117,7 +121,8 @@ private fun App(history: HistoryStore) {
         },
         justLogged = justLogged,
         rest = restText(if (lastLog == 0L) null else now - lastLog),
-        onHistory = { showHistory = true },
+        onHistory = { screen = Screen.HISTORY },
+        onBest = { screen = Screen.BEST },
     )
 }
 
