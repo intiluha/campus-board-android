@@ -2,7 +2,11 @@ package xyz.intiluha.campusboard.screenshots
 
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.input.TextFieldValue
@@ -18,6 +22,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import xyz.intiluha.campusboard.data.Entry
+import xyz.intiluha.campusboard.ui.BestPicture
 import xyz.intiluha.campusboard.ui.BestScreen
 import xyz.intiluha.campusboard.ui.BoardScreen
 import xyz.intiluha.campusboard.ui.CampusBoardTheme
@@ -78,6 +83,16 @@ class ScreenshotTest {
     fun logged() {
         board("", "0:00", justLogged = true)
         save("logged")
+    }
+
+    /** The two seconds after a log that made it into the Best tables. Not in the README. */
+    @Test
+    fun bestPopup() {
+        show {
+            BoardScreen(TextFieldValue(""), {}, {}, {}, {}, true, "0:00", {}, {})
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { BestPicture() }
+        }
+        save("best-popup")
     }
 
     private val sample = """

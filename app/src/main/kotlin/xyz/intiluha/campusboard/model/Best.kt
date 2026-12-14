@@ -6,6 +6,15 @@ object Best {
      * The biggest first move: the highest rung an attempt went to straight from rung 1.
      * Whatever followed does not count, so `JR4` and `JR46` are both a 1-4.
      */
+    /**
+     * Whether logging [attempt] after [before] changes either table: a first entry in a cell, a
+     * higher rung, or another way to the top rung of two moves. A repeat of a best changes nothing.
+     */
+    fun improves(before: List<Attempt>, attempt: Attempt): Boolean {
+        val after = before + attempt
+        return firstMove(after) != firstMove(before) || twoMoves(after) != twoMoves(before)
+    }
+
     fun firstMove(attempts: List<Attempt>): Map<Pair<HoldType, Hand>, Int> =
         attempts.filter { it.complete }
             .groupBy { it.hold!! to it.first!! }

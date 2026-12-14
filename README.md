@@ -43,6 +43,7 @@ rungs 10, 11 and 12 are `A`, `B` and `C`.
 - **Best** shows, for each hold type and first hand, the biggest first move in the history
   (`JR4` and `JR46` are both a 1-4) and the biggest two moves: the highest rung reached with the
   second move, with every way of getting there (1-4-6 and 1-3-6).
+  An attempt that changes either table is cheered when logged; a repeat of a best is not.
 - **History** lists everything logged, by day. **Export** saves it as a CSV file wherever you
   choose, **Import** adds the attempts of such a file to the history (those already there are
   not added twice), **Erase** deletes the history after asking. The bin at the end of a line

@@ -29,6 +29,8 @@ import androidx.compose.ui.text.input.TextFieldValue
 import kotlinx.coroutines.delay
 import xyz.intiluha.campusboard.data.HistoryStore
 import xyz.intiluha.campusboard.model.Attempt
+import xyz.intiluha.campusboard.model.Best
+import xyz.intiluha.campusboard.ui.BestPopup
 import xyz.intiluha.campusboard.ui.BestScreen
 import xyz.intiluha.campusboard.ui.BoardScreen
 import xyz.intiluha.campusboard.ui.CampusBoardTheme
@@ -85,6 +87,18 @@ private fun App(history: HistoryStore) {
             justLogged = false
         }
     }
+    // Likewise for the logs that made it into the Best tables: each shows the cheer for two seconds.
+    var bests by remember { mutableIntStateOf(0) }
+    var cheer by remember { mutableStateOf(false) }
+    LaunchedEffect(bests) {
+        if (bests == 0) return@LaunchedEffect
+        cheer = true
+        try {
+            delay(2000)
+        } finally {
+            cheer = false
+        }
+    }
     val view = LocalView.current
 
     val now by produceState(System.currentTimeMillis()) {
@@ -108,6 +122,7 @@ private fun App(history: HistoryStore) {
             val attempt = Attempt.parse(text.text)
             // Not while the tick is up: the keyboard's Done key gets here too.
             if (attempt.complete && !justLogged) {
+                if (Best.improves(history.entries.value.map { it.attempt }, attempt)) bests++
                 history.log(attempt)
                 lastLog = System.currentTimeMillis()
                 // The line is cleared for the next attempt.
@@ -124,6 +139,7 @@ private fun App(history: HistoryStore) {
         onHistory = { screen = Screen.HISTORY },
         onBest = { screen = Screen.BEST },
     )
+    BestPopup(cheer)
 }
 
 /**

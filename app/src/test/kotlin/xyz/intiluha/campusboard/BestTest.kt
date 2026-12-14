@@ -1,6 +1,8 @@
 package xyz.intiluha.campusboard
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import xyz.intiluha.campusboard.model.Attempt
 import xyz.intiluha.campusboard.model.Best
@@ -19,6 +21,22 @@ class BestTest {
         val best = Best.firstMove(attempts("JR3", "JR46", "JR4", "JL2", "SR5", "JR29"))
         assertEquals(mapOf((JUG to RIGHT) to 4, (JUG to LEFT) to 2, (SLOPER to RIGHT) to 5), best)
         assertEquals(emptyMap<Any, Any>(), Best.firstMove(emptyList()))
+    }
+
+    @Test
+    fun improves() {
+        val before = attempts("JR36", "JR4")
+        // A repeat, a lesser attempt, and a longer one that starts like the best.
+        assertFalse(Best.improves(before, Attempt.parse("JR36")))
+        assertFalse(Best.improves(before, Attempt.parse("JR35")))
+        assertFalse(Best.improves(before, Attempt.parse("JR368")))
+        assertFalse(Best.improves(before, Attempt.parse("JR4")))
+        // A bigger first move, a higher second one, another way to the same rung, a new cell.
+        assertTrue(Best.improves(before, Attempt.parse("JR5")))
+        assertTrue(Best.improves(before, Attempt.parse("JR37")))
+        assertTrue(Best.improves(before, Attempt.parse("JR26")))
+        assertTrue(Best.improves(before, Attempt.parse("JL2")))
+        assertTrue(Best.improves(emptyList(), Attempt.parse("SL2")))
     }
 
     @Test
