@@ -22,6 +22,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import xyz.intiluha.campusboard.data.Entry
+import xyz.intiluha.campusboard.model.Best
 import xyz.intiluha.campusboard.ui.BestPicture
 import xyz.intiluha.campusboard.ui.BestScreen
 import xyz.intiluha.campusboard.ui.BoardScreen
@@ -118,10 +119,10 @@ class ScreenshotTest {
         save("history")
     }
 
-    /** Balls right first is empty, and crimps left first has two ways to rung 5. */
+    /** Balls have no right column, and crimps right first nothing from 1-4. */
     @Test
     fun best() {
-        show { BestScreen(sample) {} }
+        show { BestScreen(Best.of(sample.map { it.attempt })) {} }
         save("best")
     }
 }

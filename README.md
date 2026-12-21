@@ -9,7 +9,7 @@ The app works offline, asks for no permissions and sends nothing anywhere.
 <img src="docs/screenshots/board.png" width="230" alt="1-3-5 on slopers, right hand first: the code SR35 and numbered circles on the holds">
 <img src="docs/screenshots/repeats.png" width="230" alt="A ladder up and down the balls: several moves on one hold">
 <img src="docs/screenshots/history.png" width="230" alt="The history, by day">
-<img src="docs/screenshots/best.png" width="230" alt="The best first move and the best two moves, by hold type and first hand">
+<img src="docs/screenshots/best.png" width="230" alt="A table per hold type: the best first move and the best second move from each rung, by first hand">
 </p>
 
 The screenshots are rendered by `just screenshots` from the real screens.
@@ -40,10 +40,11 @@ rungs 10, 11 and 12 are `A`, `B` and `C`.
 - **Log** saves the attempt with the current time and restarts the rest timer in the corner
   (which does not run before the first log). The phone ticks and the button shows a tick on green
   for a second. The text is cleared, ready for the next attempt.
-- **Best** shows, for each hold type and first hand, the biggest first move in the history
-  (`JR4` and `JR46` are both a 1-4) and the biggest two moves: the highest rung reached with the
-  second move, with every way of getting there (1-4-6 and 1-3-6).
-  An attempt that changes either table is cheered when logged; a repeat of a best is not.
+- **Best** shows a table per hold type, with a column per first hand (`L`, `R`): the biggest first
+  move in the history (`JR4` and `JR46` are both a 1-4), then the biggest second move from 1-2, from
+  1-3 and so on (`JR46` and `JR469` are both a 1-4-6). Types, hands and rows with no attempt are
+  left out.
+  An attempt that changes a table is cheered when logged; a repeat of a best is not.
 - **History** lists everything logged, by day. **Export** saves it as a CSV file wherever you
   choose, **Import** adds the attempts of such a file to the history (those already there are
   not added twice), **Erase** deletes the history after asking. The bin at the end of a line

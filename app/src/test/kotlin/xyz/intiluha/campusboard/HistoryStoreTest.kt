@@ -9,6 +9,7 @@ import xyz.intiluha.campusboard.data.Entry
 import xyz.intiluha.campusboard.data.HistoryStore
 import xyz.intiluha.campusboard.data.byDay
 import xyz.intiluha.campusboard.model.Attempt
+import xyz.intiluha.campusboard.model.Best
 import java.io.File
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -97,5 +98,23 @@ class HistoryStoreTest {
         assertEquals(emptyList<Entry>(), HistoryStore(file).entries.value)
         store.log(Attempt.parse("JL4"))
         assertEquals(1, HistoryStore(file).entries.value.size)
+    }
+
+    /** The bests follow the history through every way it changes. */
+    @Test
+    fun best() {
+        fun best(vararg codes: String) = Best.of(codes.map(Attempt::parse))
+        val file = File(tmp.root, "history.txt")
+        val store = HistoryStore(file)
+        store.log(Attempt.parse("JL4"))
+        val top = store.log(Attempt.parse("JL57"))
+        assertEquals(best("JL4", "JL57"), store.best.value)
+        assertEquals(store.best.value, HistoryStore(file).best.value)
+        store.delete(top)
+        assertEquals(best("JL4"), store.best.value)
+        store.importCsv("2026-12-13T10:00:00+01:00,CR3")
+        assertEquals(best("JL4", "CR3"), store.best.value)
+        store.erase()
+        assertEquals(Best(), store.best.value)
     }
 }

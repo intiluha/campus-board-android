@@ -29,7 +29,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import kotlinx.coroutines.delay
 import xyz.intiluha.campusboard.data.HistoryStore
 import xyz.intiluha.campusboard.model.Attempt
-import xyz.intiluha.campusboard.model.Best
 import xyz.intiluha.campusboard.ui.BestPopup
 import xyz.intiluha.campusboard.ui.BestScreen
 import xyz.intiluha.campusboard.ui.BoardScreen
@@ -71,7 +70,7 @@ private fun App(history: HistoryStore) {
     if (screen != Screen.BOARD) {
         val back = { screen = Screen.BOARD }
         BackHandler(onBack = back)
-        if (screen == Screen.HISTORY) HistoryPage(history, back) else BestScreen(history.entries.collectAsState().value, back)
+        if (screen == Screen.HISTORY) HistoryPage(history, back) else BestScreen(history.best.collectAsState().value, back)
         return
     }
 
@@ -122,7 +121,7 @@ private fun App(history: HistoryStore) {
             val attempt = Attempt.parse(text.text)
             // Not while the tick is up: the keyboard's Done key gets here too.
             if (attempt.complete && !justLogged) {
-                if (Best.improves(history.entries.value.map { it.attempt }, attempt)) bests++
+                if (history.best.value.improvedBy(attempt)) bests++
                 history.log(attempt)
                 lastLog = System.currentTimeMillis()
                 // The line is cleared for the next attempt.

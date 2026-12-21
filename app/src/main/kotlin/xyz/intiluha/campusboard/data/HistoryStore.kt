@@ -3,6 +3,7 @@ package xyz.intiluha.campusboard.data
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import xyz.intiluha.campusboard.model.Attempt
+import xyz.intiluha.campusboard.model.Best
 import java.io.File
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -39,10 +40,15 @@ class HistoryStore(private val file: File) {
     private val _entries = MutableStateFlow(if (file.exists()) file.readLines().mapNotNull(Entry::parse) else emptyList())
     val entries: StateFlow<List<Entry>> = _entries
 
+    /** The bests of [entries]: a log adds to them, and only a rewrite of the history goes through all of it again. */
+    private val _best = MutableStateFlow(bestOf(_entries.value))
+    val best: StateFlow<Best> = _best
+
     fun log(attempt: Attempt, time: OffsetDateTime = OffsetDateTime.now()): Entry {
         val entry = Entry(time.truncatedTo(ChronoUnit.SECONDS), attempt)
         file.appendText(entry.line + "\n")
         _entries.value += entry
+        _best.value += attempt
         return entry
     }
 
@@ -76,7 +82,10 @@ class HistoryStore(private val file: File) {
         tmp.writeText(entries.joinToString("") { it.line + "\n" })
         if (!tmp.renameTo(file)) error("Could not replace ${file.name}")
         _entries.value = entries
+        _best.value = bestOf(entries)
     }
+
+    private fun bestOf(entries: List<Entry>) = Best.of(entries.map { it.attempt })
 }
 
 /** The entries by day, latest day first and latest attempt first within it. */

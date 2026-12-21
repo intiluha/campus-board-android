@@ -6,45 +6,58 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import xyz.intiluha.campusboard.model.Attempt
 import xyz.intiluha.campusboard.model.Best
+import xyz.intiluha.campusboard.model.Best.Row
+import xyz.intiluha.campusboard.model.Best.Table
 import xyz.intiluha.campusboard.model.Hand.LEFT
 import xyz.intiluha.campusboard.model.Hand.RIGHT
 import xyz.intiluha.campusboard.model.HoldType.CRIMP
 import xyz.intiluha.campusboard.model.HoldType.JUG
-import xyz.intiluha.campusboard.model.HoldType.SLOPER
 
 class BestTest {
-    private fun attempts(vararg codes: String) = codes.map(Attempt::parse)
+    private fun best(vararg codes: String) = Best.of(codes.map(Attempt::parse))
 
     @Test
-    fun firstMove() {
-        // The first move counts whatever follows it, and each hold type and hand has its own best.
-        val best = Best.firstMove(attempts("JR3", "JR46", "JR4", "JL2", "SR5", "JR29"))
-        assertEquals(mapOf((JUG to RIGHT) to 4, (JUG to LEFT) to 2, (SLOPER to RIGHT) to 5), best)
-        assertEquals(emptyMap<Any, Any>(), Best.firstMove(emptyList()))
-    }
-
-    @Test
-    fun improves() {
-        val before = attempts("JR36", "JR4")
-        // A repeat, a lesser attempt, and a longer one that starts like the best.
-        assertFalse(Best.improves(before, Attempt.parse("JR36")))
-        assertFalse(Best.improves(before, Attempt.parse("JR35")))
-        assertFalse(Best.improves(before, Attempt.parse("JR368")))
-        assertFalse(Best.improves(before, Attempt.parse("JR4")))
-        // A bigger first move, a higher second one, another way to the same rung, a new cell.
-        assertTrue(Best.improves(before, Attempt.parse("JR5")))
-        assertTrue(Best.improves(before, Attempt.parse("JR37")))
-        assertTrue(Best.improves(before, Attempt.parse("JR26")))
-        assertTrue(Best.improves(before, Attempt.parse("JL2")))
-        assertTrue(Best.improves(emptyList(), Attempt.parse("SL2")))
-    }
-
-    @Test
-    fun twoMoves() {
-        val best = Best.twoMoves(
-            // Rung 6 twice by 1-3, once by 1-4; 1-5-5 is lower, and one move is not two.
-            attempts("JR36", "JR46", "JR367", "JR55", "JR9", "CL35", "CL34", "SL4"),
+    fun tables() {
+        // Jugs both hands, with 1-3 and 1-5 followed up by the right one only; crimps left hand only; no slopers or balls.
+        // Only the second move counts in a "from" row, whatever follows it.
+        val tables = best("CL35", "CL34", "JR36", "JR46", "JR3579", "JR55", "JR9", "JL4", "JL45").tables()
+        assertEquals(
+            listOf(
+                Table(
+                    JUG, listOf(LEFT, RIGHT),
+                    listOf(
+                        Row(null, mapOf(LEFT to 4, RIGHT to 9)),
+                        Row(3, mapOf(RIGHT to 6)),
+                        Row(4, mapOf(LEFT to 5, RIGHT to 6)),
+                        Row(5, mapOf(RIGHT to 5)),
+                    ),
+                ),
+                Table(CRIMP, listOf(LEFT), listOf(Row(null, mapOf(LEFT to 3)), Row(3, mapOf(LEFT to 5)))),
+            ),
+            tables,
         )
-        assertEquals(mapOf((JUG to RIGHT) to listOf(4 to 6, 3 to 6), (CRIMP to LEFT) to listOf(3 to 5)), best)
+        assertEquals(emptyList<Table>(), Best().tables())
+    }
+
+    @Test
+    fun improvedBy() {
+        val before = best("JR36", "JR4")
+        // A repeat, a lesser attempt, and a longer one that starts like the best.
+        assertFalse(before.improvedBy(Attempt.parse("JR36")))
+        assertFalse(before.improvedBy(Attempt.parse("JR35")))
+        assertFalse(before.improvedBy(Attempt.parse("JR368")))
+        assertFalse(before.improvedBy(Attempt.parse("JR4")))
+        // A bigger first move, a higher second one, a first second move from 1-2, a new hand.
+        assertTrue(before.improvedBy(Attempt.parse("JR5")))
+        assertTrue(before.improvedBy(Attempt.parse("JR37")))
+        assertTrue(before.improvedBy(Attempt.parse("JR25")))
+        assertTrue(before.improvedBy(Attempt.parse("JL2")))
+        assertTrue(Best().improvedBy(Attempt.parse("SL2")))
+    }
+
+    @Test
+    fun addingOneByOne() {
+        val codes = listOf("JR36", "JR4", "JR35", "CL2", "JR37", "JL5", "CL29")
+        assertEquals(best(*codes.toTypedArray()), codes.map(Attempt::parse).fold(Best(), Best::plus))
     }
 }

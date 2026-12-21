@@ -1,9 +1,13 @@
 package xyz.intiluha.campusboard.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -24,22 +28,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import xyz.intiluha.campusboard.data.Entry
 import xyz.intiluha.campusboard.model.Best
 import xyz.intiluha.campusboard.model.Hand
-import xyz.intiluha.campusboard.model.HoldType
 
 /**
- * The best of the history, as two tables of hold type by first hand: the biggest first move, and
- * the biggest two moves. A cell of the second table lists every way the top rung was reached,
- * which is usually one.
+ * The best of the history, a table per hold type: first hands across; down, the biggest first move
+ * and then the biggest second move after each first one. Hold types and hands without an attempt
+ * are left out.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BestScreen(entries: List<Entry>, onBack: () -> Unit) {
-    val attempts = remember(entries) { entries.map { it.attempt } }
-    val first = remember(attempts) { Best.firstMove(attempts) }
-    val two = remember(attempts) { Best.twoMoves(attempts) }
+fun BestScreen(best: Best, onBack: () -> Unit) {
+    val tables = remember(best) { best.tables() }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -49,34 +49,35 @@ fun BestScreen(entries: List<Entry>, onBack: () -> Unit) {
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-            Table("Biggest first move") { cell -> listOfNotNull(first[cell]?.let { "1-$it" }) }
-            Table("Biggest two moves") { cell -> two[cell].orEmpty().map { (x, y) -> "1-$x-$y" } }
+            tables.forEach { BestTable(it) }
+            Spacer(Modifier.height(20.dp))
         }
     }
 }
 
-/** A table of hold types down and first hands across; [lines] gives what a cell shows, nothing for an empty one. */
 @Composable
-private fun Table(title: String, lines: (Pair<HoldType, Hand>) -> List<String>) {
+private fun BestTable(table: Best.Table) {
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
-    Text(title, Modifier.padding(top = 20.dp, bottom = 8.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-        Text("", Modifier.weight(1f))
-        Hand.entries.forEach { hand ->
-            Text(hand.label.replaceFirstChar { it.uppercase() } + " first", Modifier.weight(1f), color = dim, fontSize = 14.sp)
-        }
+    Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(table.hold.label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+        Cells(table) { hand -> Text(hand.code.toString(), color = dim) }
     }
-    HoldType.entries.forEach { hold ->
+    table.rows.forEach { row ->
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(hold.label, Modifier.weight(1f), color = dim)
-            Hand.entries.forEach { hand ->
-                val cell = lines(hold to hand)
-                Column(Modifier.weight(1f)) {
-                    if (cell.isEmpty()) Text("–", color = dim)
-                    cell.forEach { Text(it, fontSize = 18.sp, fontWeight = FontWeight.Medium) }
-                }
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(row.from?.let { "From 1-$it-" } ?: "First move", Modifier.weight(1f), color = dim)
+            Cells(table) { hand ->
+                val rung = row.best[hand]
+                if (rung == null) Text("–", color = dim)
+                else Text(listOfNotNull(1, row.from, rung).joinToString("-"), fontSize = 18.sp, fontWeight = FontWeight.Medium)
             }
         }
     }
+}
+
+/** A cell per column of [table], as wide in a table of one column as in a table of two. */
+@Composable
+private fun RowScope.Cells(table: Best.Table, cell: @Composable (Hand) -> Unit) {
+    table.hands.forEach { hand -> Box(Modifier.weight(1f)) { cell(hand) } }
+    repeat(Hand.entries.size - table.hands.size) { Spacer(Modifier.weight(1f)) }
 }
