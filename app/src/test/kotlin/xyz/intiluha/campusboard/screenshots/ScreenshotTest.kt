@@ -119,7 +119,7 @@ class ScreenshotTest {
         save("history")
     }
 
-    /** Balls have no right column, and crimps right first nothing from 1-4. */
+    /** Balls have nothing right first, and crimps right first nothing from 1-4. */
     @Test
     fun best() {
         show { BestScreen(Best.of(sample.map { it.attempt })) {} }

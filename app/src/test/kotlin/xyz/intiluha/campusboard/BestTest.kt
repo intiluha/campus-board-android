@@ -10,6 +10,7 @@ import xyz.intiluha.campusboard.model.Best.Row
 import xyz.intiluha.campusboard.model.Best.Table
 import xyz.intiluha.campusboard.model.Hand.LEFT
 import xyz.intiluha.campusboard.model.Hand.RIGHT
+import xyz.intiluha.campusboard.model.HoldType.BALL
 import xyz.intiluha.campusboard.model.HoldType.CRIMP
 import xyz.intiluha.campusboard.model.HoldType.JUG
 
@@ -24,7 +25,7 @@ class BestTest {
         assertEquals(
             listOf(
                 Table(
-                    JUG, listOf(LEFT, RIGHT),
+                    JUG,
                     listOf(
                         Row(null, mapOf(LEFT to 4, RIGHT to 9)),
                         Row(3, mapOf(RIGHT to 6)),
@@ -32,7 +33,7 @@ class BestTest {
                         Row(5, mapOf(RIGHT to 5)),
                     ),
                 ),
-                Table(CRIMP, listOf(LEFT), listOf(Row(null, mapOf(LEFT to 3)), Row(3, mapOf(LEFT to 5)))),
+                Table(CRIMP, listOf(Row(null, mapOf(LEFT to 3)), Row(3, mapOf(LEFT to 5)))),
             ),
             tables,
         )
@@ -53,6 +54,24 @@ class BestTest {
         assertTrue(before.improvedBy(Attempt.parse("JR25")))
         assertTrue(before.improvedBy(Attempt.parse("JL2")))
         assertTrue(Best().improvedBy(Attempt.parse("SL2")))
+    }
+
+    @Test
+    fun tryNext() {
+        fun next(vararg codes: String) = best(*codes).tryNext(JUG, LEFT)
+        assertEquals(listOf(listOf(2)), next())
+        assertEquals(listOf(listOf(3), listOf(2, 2)), next("JL2"))
+        assertEquals(listOf(listOf(3)), next("JL2", "JL23"))
+        // The other hand and the other hold types have their own.
+        assertEquals(listOf(listOf(3)), next("JL23", "JR5", "CL6"))
+        // 1-3-3 is harder than 1-2-2, 1-2-4 than 1-4.
+        assertEquals(listOf(listOf(4), listOf(2, 2)), next("JL3"))
+        // After 1-2-2, 1-3-3 is next to 1-2-3: nothing that is still a record is easier.
+        assertEquals(listOf(listOf(4), listOf(2, 3), listOf(3, 3)), next("JL3", "JL22"))
+        // Nothing beyond the top rung, rung 8 on the balls.
+        assertEquals(listOf(listOf(2, 2)), best("BL8").tryNext(BALL, LEFT))
+        assertEquals(listOf(listOf(3, 3)), best("BL8", "BL28").tryNext(BALL, LEFT))
+        assertEquals(emptyList<List<Int>>(), best(*(2..8).map { "BL${it}8" }.toTypedArray()).tryNext(BALL, LEFT))
     }
 
     @Test

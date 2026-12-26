@@ -13,11 +13,8 @@ data class Best(private val rungs: Map<Cell, Int> = emptyMap()) {
      */
     data class Cell(val hold: HoldType, val hand: Hand, val from: Int?)
 
-    /**
-     * The bests on one [hold] type. [hands] are the columns: the hands that have an attempt, left
-     * before right. [rows] always start with the first move; no row is empty.
-     */
-    data class Table(val hold: HoldType, val hands: List<Hand>, val rows: List<Row>)
+    /** The bests on one [hold] type. [rows] always start with the first move; no row is empty. */
+    data class Table(val hold: HoldType, val rows: List<Row>)
 
     /** The highest rungs reached from [from] (see [Cell]), by first hand. */
     data class Row(val from: Int?, val best: Map<Hand, Int>)
@@ -34,8 +31,40 @@ data class Best(private val rungs: Map<Cell, Int> = emptyMap()) {
             .groupBy { it.key.from }
             .map { (from, cells) -> Row(from, cells.associate { it.key.hand to it.value }) }
             .sortedBy { it.from ?: 0 }
-        // Every attempt has a first move, so the first row has all the hands.
-        rows.firstOrNull()?.let { first -> Table(hold, Hand.entries.filter { it in first.best }, rows) }
+        rows.takeIf { it.isNotEmpty() }?.let { Table(hold, it) }
+    }
+
+    /**
+     * What to try next on [hold] with [hand] first: the attempts that would be a record, leaving out
+     * those harder than another of them. An attempt is a first move, `[a]` for 1-a, or two, `[a, b]`
+     * for 1-a-b; the first goes up at least to rung 2 and the second at least to where the first
+     * went. Harder means, step by step: a bigger first move (1-a < 1-(a+1)), one more move
+     * (1-a < 1-a-b), a second move as big as a first one (1-(1+d) < 1-b-(b+d)), a higher second move
+     * (1-a-b < 1-a-(b+1)), both moves one rung higher (1-a-b < 1-(a+1)-(b+1)). First moves come first, then two moves by their first.
+     */
+    fun tryNext(hold: HoldType, hand: Hand): List<List<Int>> {
+        val top = hold.rungs
+        fun record(attempt: List<Int>) = attempt.last() > (rungs[Cell(hold, hand, attempt.getOrNull(1)?.let { attempt[0] })] ?: 0)
+        fun harder(attempt: List<Int>): List<List<Int>> =
+            if (attempt.size == 1) {
+                val a = attempt[0]
+                listOfNotNull(listOf(a + 1).takeIf { a < top }) +
+                    (a..top).map { listOf(a, it) } +
+                    (2..top - a + 1).map { listOf(it, it + a - 1) }
+            } else {
+                val (a, b) = attempt
+                listOfNotNull(listOf(a, b + 1), listOf(a + 1, b + 1)).filter { it[1] <= top }
+            }
+        val all = (2..top).map { listOf(it) } + (2..top).flatMap { a -> (a..top).map { listOf(a, it) } }
+        val records = all.filter(::record)
+        // Everything strictly harder than some record, through attempts that are no records too.
+        val beaten = HashSet<List<Int>>()
+        val todo = ArrayDeque(records.flatMap(::harder))
+        while (todo.isNotEmpty()) {
+            val next = todo.removeFirst()
+            if (beaten.add(next)) todo += harder(next)
+        }
+        return records.filter { it !in beaten }
     }
 
     companion object {

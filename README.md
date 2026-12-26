@@ -42,8 +42,11 @@ rungs 10, 11 and 12 are `A`, `B` and `C`.
   for a second. The text is cleared, ready for the next attempt.
 - **Best** shows a table per hold type, with a column per first hand (`L`, `R`): the biggest first
   move in the history (`JR4` and `JR46` are both a 1-4), then the biggest second move from 1-2, from
-  1-3 and so on (`JR46` and `JR469` are both a 1-4-6). Types, hands and rows with no attempt are
-  left out.
+  1-3 and so on (`JR46` and `JR469` are both a 1-4-6). Types and rows with no attempt are left
+  out. A yellow **Try next** row at the bottom of each table lists, per hand, the attempts
+  that would be a record, except those harder than another of them: a bigger first move, a move
+  more, a second move as big as a first one, a higher second move or both moves one rung higher is
+  harder.
   An attempt that changes a table is cheered when logged; a repeat of a best is not.
 - **History** lists everything logged, by day. **Export** saves it as a CSV file wherever you
   choose, **Import** adds the attempts of such a file to the history (those already there are
