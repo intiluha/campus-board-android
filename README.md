@@ -45,8 +45,8 @@ rungs 10, 11 and 12 are `A`, `B` and `C`.
   1-3 and so on (`JR46` and `JR469` are both a 1-4-6). Types and rows with no attempt are left
   out. A yellow **Try next** row at the bottom of each table lists, per hand, the attempts
   that would be a record, except those harder than another of them: a bigger first move, a move
-  more, a second move as big as a first one, a higher second move or both moves one rung higher is
-  harder.
+  more, a higher second move or both moves one rung higher is harder, and so is a second move as
+  big as a first move of the same hand (`CR25` is harder than `CL4`).
   An attempt that changes a table is cheered when logged; a repeat of a best is not.
 - **History** lists everything logged, by day. **Export** saves it as a CSV file wherever you
   choose, **Import** adds the attempts of such a file to the history (those already there are

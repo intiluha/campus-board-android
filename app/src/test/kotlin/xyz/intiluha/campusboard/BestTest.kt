@@ -62,12 +62,16 @@ class BestTest {
         assertEquals(listOf(listOf(2)), next())
         assertEquals(listOf(listOf(3), listOf(2, 2)), next("JL2"))
         assertEquals(listOf(listOf(3)), next("JL2", "JL23"))
-        // The other hand and the other hold types have their own.
-        assertEquals(listOf(listOf(3)), next("JL23", "JR5", "CL6"))
-        // 1-3-3 is harder than 1-2-2, 1-2-4 than 1-4.
+        // 1-2-4 left first is harder than 1-3 right first, which is no record after JR5.
+        assertEquals(listOf(listOf(3), listOf(2, 4)), next("JL23", "JR5", "CL6"))
+        // 1-3-3 is harder than 1-2-2.
         assertEquals(listOf(listOf(4), listOf(2, 2)), next("JL3"))
-        // After 1-2-2, 1-3-3 is next to 1-2-3: nothing that is still a record is easier.
-        assertEquals(listOf(listOf(4), listOf(2, 3), listOf(3, 3)), next("JL3", "JL22"))
+        // After 1-2-2, 1-2-3 left first is harder than 1-2 right first; 1-3-3 is next.
+        assertEquals(listOf(listOf(4), listOf(3, 3)), next("JL3", "JL22"))
+        // CR25 is harder than CR2 and than CL4, which is still a record; with the same hand first only, it would be next.
+        val crimps = best("CL3", "CR4", "CR24")
+        assertEquals(listOf(listOf(5), listOf(3, 3)), crimps.tryNext(CRIMP, RIGHT))
+        assertEquals(listOf(listOf(4), listOf(2, 2)), crimps.tryNext(CRIMP, LEFT))
         // Nothing beyond the top rung, rung 8 on the balls.
         assertEquals(listOf(listOf(2, 2)), best("BL8").tryNext(BALL, LEFT))
         assertEquals(listOf(listOf(3, 3)), best("BL8", "BL28").tryNext(BALL, LEFT))
